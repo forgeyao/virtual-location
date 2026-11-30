@@ -4,11 +4,11 @@
 
 [中文](README.md) | English
 
-A native macOS app for selecting, changing, and restoring an iPhone's simulated location over USB. The interface uses SwiftUI and MapKit; a separate Python process uses pymobiledevice3 for device communication.
+Change and restore an iPhone's simulated location over USB. The macOS app uses SwiftUI and MapKit. The Windows development app accepts GPS coordinates. Both share the Python device worker and pymobiledevice3.
 
-Current desktop version: **0.2.3**. This is a source-built development app. Its generated `.app` still requires the checkout and Python environment.
+The macOS version is **0.2.3**. It builds from source and the generated `.app` requires the checkout and Python environment. The Windows client also runs from source.
 
-## Features
+## macOS features
 
 - **Map selection and search:** select on the map, enter coordinates, or search for a place. Includes search suggestions, clear search, recenter, and preservation of map zoom when selecting a point. The last selected coordinates, name, and coordinate system are saved locally and restored at the next launch.
 - **Coordinate systems:** typed input defaults to GCJ-02, with WGS84 available in Settings. Map results and favorites retain their coordinate provenance and are adapted to device GPS coordinates before sending.
@@ -18,7 +18,7 @@ Current desktop version: **0.2.3**. This is a source-built development app. Its 
 - **Appearance and language:** system/light/dark appearance, Chinese/English, and a menu-bar entry for reopening the window.
 - **Isolated preview:** a simulated device uses the same backend protocol without accessing a phone or Apple signing.
 
-## Requirements and validation scope
+## macOS requirements and validation scope
 
 | Component | Current requirement or validation scope |
 | --- | --- |
@@ -31,7 +31,7 @@ Current desktop version: **0.2.3**. This is a source-built development app. Its 
 
 Device testing covers setting a fixed position, clearing it with observed recovery, and comparing map selection with fresh phone location samples at public landmarks. Other devices, OS versions, regions, long sessions, lock-screen behavior, and disconnection scenarios need separate validation. Random offsets have mathematical, model, and UI checks but no separate device acceptance test yet. Routes, GPX, and continuous movement are outside the current feature set.
 
-## Build and preview
+## Build and preview on macOS
 
 Get the source:
 
@@ -60,9 +60,9 @@ Preview mode does not access a real phone. Maps and search may still use the net
 
 The build script uses SwiftPM's `--build-system native` for current toolchain compatibility. This flag is deprecated and may need adjustment after a toolchain update. More details are available in the [Chinese user guide](docs/使用与验证.md).
 
-## Connect a real iPhone
+## Connect a real iPhone on macOS
 
-**The current desktop app has no separate Apple-signing consent dialog.** Normal mode automatically prepares an attached device. If a personalized developer image is needed, it sends device hardware identifiers and a nonce to Apple's official signing service. Read “Privacy and network access” below and accept this behavior before connecting a device and launching normal mode. Use `--preview` to inspect the interface without device access.
+**Normal mode on macOS automatically prepares an attached device.** If a personalized developer image is needed, it sends device hardware identifiers and a nonce to Apple's official signing service. Read “Privacy and network access” below and accept this behavior before connecting a device and launching normal mode. Use `--preview` to inspect the interface without device access.
 
 ```sh
 open dist/虚拟定位.app
@@ -77,6 +77,23 @@ open dist/虚拟定位.app
 Connecting or reconnecting does not reapply the previous target. A pending session is cleared first when possible. Closing the window keeps the app running; quitting attempts cleanup. **Unplugging USB does not guarantee immediate restoration.** Reconnect, restore, and verify on the phone. The desktop app does not automatically restore after 90 seconds; timed CLI tests are a separate workflow.
 
 After an update, quit and reopen fully. Closing and reopening only the window can leave an older process running. Rebuild after moving the checkout. The generated `dist/虚拟定位.app` is not a standalone distributable.
+
+## Windows development app
+
+From the checkout root in a Windows terminal, start the simulated-device preview with [uv](https://docs.astral.sh/uv/getting-started/installation/). Preview only needs Python 3.14 with Tk.
+
+```powershell
+uv run --no-project --python 3.14 python -m apps.windows --preview
+```
+
+For real devices, install iTunes with the Apple Mobile Device Service. Install Microsoft C++ Build Tools with the Desktop development with C++ workload to build the locked `pylzss` dependency. Connect an iPhone running iOS 26.x by USB, unlock it, trust the computer, and enable Developer Mode. [pymobiledevice3 Windows setup](https://github.com/doronz88/pymobiledevice3/blob/v11.49.0/docs/installation.md#platform-notes) · [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+
+```powershell
+uv sync --frozen
+uv run --frozen python -m apps.windows
+```
+
+Select and connect the device. Enter **WGS84** latitude and longitude, then send a change or restore request and verify the result in Maps on the iPhone. Windows asks for consent before requesting Apple signing when a personalized developer image is required. Worker state and cache are stored under `%LOCALAPPDATA%\VirtualLocation`, with a separate `preview` subdirectory for the simulator. Windows currently accepts manual coordinates. Real-device compatibility still needs verification.
 
 ## Coordinate handling
 
@@ -126,11 +143,11 @@ Offline and simulated checks do not replace device acceptance testing. `.gitigno
 ## Layout and documentation
 
 ```text
-Sources/VirtualLocation/  SwiftUI interface, maps, and state model
+apps/macos/               SwiftUI interface, maps, Swift checks, and packaging
+apps/windows/             Windows interface and device worker client
 backend/virtual_location/ Python device backend, sessions, and recovery
 scripts/                  Setup, build, validation, and packaging
 tests/                    Python offline and simulated tests
-tests-swift/              Swift model and native map-click checks
 assets/brand/             App logo and icons
 docs/                     Usage, status reference, and publication review
 ```

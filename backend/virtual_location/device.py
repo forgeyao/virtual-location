@@ -4,23 +4,24 @@ from contextlib import AsyncExitStack
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 from .core import Problem, device_key
 
 
 class DeviceAdapter:
-    def __init__(self, allow_apple_signing=False):
+    def __init__(self, state_dir, allow_apple_signing=False):
         self.stack = AsyncExitStack()
         self.serial = self.lockdown = self.location = None
         self.allow_apple_signing = allow_apple_signing
+        self.image_cache = Path(state_dir) / "ddi"
 
     @staticmethod
-    def download_ddi():
+    def download_ddi(cache):
         """Project-owned cache; never repair or overwrite a pre-existing global cache."""
         import requests
         import plistlib
         from pymobiledevice3.services.mobile_image_mounter import LATEST_DDI_BUILD_ID
-        cache = Path(__file__).resolve().parents[2] / ".state" / "ddi"
         cache.mkdir(parents=True, exist_ok=True, mode=0o700)
         files = {"Image.dmg": "Image.dmg", "BuildManifest.plist": "BuildManifest.plist",
                  "Image.trustcache": "Image.dmg.trustcache"}
@@ -95,8 +96,9 @@ class DeviceAdapter:
             stage("preparing_image")
             # A subprocess makes synchronous upstream downloads genuinely cancellable.
             process = await asyncio.create_subprocess_exec(
-                sys.executable, "-m", "virtual_location.ddi",
-                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                sys.executable, "-m", "virtual_location.ddi", str(self.image_cache),
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             try:
                 if await asyncio.wait_for(process.wait(), 600):
                     raise Problem("IMAGE_DOWNLOAD_FAILED", "开发镜像下载或校验失败，请检查网络后重试")
@@ -108,8 +110,7 @@ class DeviceAdapter:
                     except TimeoutError:
                         process.kill()
                         await process.wait()
-            cache = Path(__file__).resolve().parents[2] / ".state" / "ddi"
-            image, manifest, trustcache = (cache / name for name in
+            image, manifest, trustcache = (self.image_cache / name for name in
                                          ("Image.dmg", "BuildManifest.plist", "Image.trustcache"))
             stage("mounting_image")
             from .signing import SecureTSSRequest

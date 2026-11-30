@@ -4,7 +4,7 @@ import plistlib
 import shutil
 import subprocess
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[3]
 app = root / "dist" / "虚拟定位.app"
 macos = app / "Contents" / "MacOS"
 resources = app / "Contents" / "Resources"

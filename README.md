@@ -4,11 +4,11 @@
 
 中文 | [English](README.en.md)
 
-通过 USB 将 Mac 与 iPhone 连接，在原生 macOS 地图界面中选择、修改和还原手机定位。界面使用 SwiftUI / MapKit，设备通信由独立的 Python 后台和 pymobiledevice3 提供。
+通过 USB 将电脑与 iPhone 连接，修改和还原手机定位。macOS 使用原生 SwiftUI / MapKit 地图界面。Windows 开发版支持手动输入经纬度。两个桌面端共用 Python 和 pymobiledevice3 设备后台。
 
-当前桌面版：**0.2.3**。这是需要在本机从源码构建的开发版，生成的 `.app` 仍依赖项目目录与 Python 环境。
+当前 macOS 版为 **0.2.3**，从源码构建的 `.app` 依赖项目目录和 Python 环境。Windows 版也从源码启动。
 
-## 功能
+## macOS 功能
 
 - **地图选点与搜索**：点击地图、输入经纬度或搜索地点；支持地址联想、清空搜索、回到选点，选点时保持当前地图缩放。上次选点的坐标、名称和坐标系会保存到本地，重启后恢复。
 - **坐标系设置**：手工输入默认 GCJ-02，可在设置中切换 WGS84；地图、搜索和收藏保留各自的坐标来源，发送前适配为设备 GPS 坐标。
@@ -18,7 +18,7 @@
 - **外观与语言**：跟随系统／白色／暗黑，中文／英文；菜单栏入口可重新显示窗口。
 - **隔离预览**：使用模拟设备走相同后台协议，不连接手机、不申请 Apple 签名。
 
-## 支持范围
+## macOS 支持范围
 
 | 项目 | 当前要求或验证范围 |
 | --- | --- |
@@ -31,7 +31,7 @@
 
 已完成特定设备上的固定位置设置、清除和恢复确认，以及公开地标的地图取点到手机新定位样本对照。其他机型、系统、地区、长时间保持、锁屏和断线行为仍需单独验证。随机偏移已通过范围、发送模型和界面检查，尚未单独实机验收。路线、GPX 和持续移动不在当前功能范围内。
 
-## 构建与预览
+## macOS 构建与预览
 
 获取源码：
 
@@ -60,9 +60,9 @@ open dist/虚拟定位.app --args --preview
 
 构建脚本使用 SwiftPM 的 `--build-system native` 适配当前工具链，该参数已有弃用提示，工具链升级后可能需要调整。更多说明见 [使用与验证](docs/使用与验证.md)。
 
-## 连接真实 iPhone
+## 在 macOS 连接真实 iPhone
 
-**当前桌面版没有单独的 Apple 签名授权弹窗。** 普通模式会自动准备已接入的设备；若需要个性化开发镜像，将向 Apple 官方服务发送设备硬件标识和 nonce。请先阅读下方「隐私与网络访问」，接受这一行为后再连接设备并启动普通模式。只想查看界面时使用 `--preview`。
+**macOS 普通模式会自动准备已接入的设备。** 若需要个性化开发镜像，将向 Apple 官方服务发送设备硬件标识和 nonce。请先阅读下方「隐私与网络访问」，接受这一行为后再连接设备并启动普通模式。只想查看界面时使用 `--preview`。
 
 ```sh
 open dist/虚拟定位.app
@@ -77,6 +77,23 @@ open dist/虚拟定位.app
 连接与重连不会自动应用上次选点；存在未清理会话时会先尝试清除。关闭窗口仍会继续运行，退出应用会尽力清理会话。**拔掉数据线不保证立即恢复真实定位**；断线后请重新连接、还原并在手机上核对。桌面功能没有固定 90 秒自动恢复计时；命令行短时测试的计时与桌面功能不同。
 
 更新应用后要完整退出并重开；仅关闭窗口、再次打开仍可能使用旧进程。移动项目目录后请重新构建，不要把当前 `dist/虚拟定位.app` 当作可独立分发的软件包。
+
+## Windows 开发版
+
+在 Windows 终端进入源码根目录，用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 启动模拟预览。预览只需要带 Tk 的 Python 3.14。
+
+```powershell
+uv run --no-project --python 3.14 python -m apps.windows --preview
+```
+
+使用普通模式时，先安装提供 Apple Mobile Device Service 的 iTunes，并安装 Microsoft C++ Build Tools，选择「使用 C++ 的桌面开发」以编译锁定依赖 `pylzss`。用 USB 接入 iOS 26.x 的 iPhone，解锁、信任电脑并开启开发者模式。 [pymobiledevice3 Windows 安装说明](https://github.com/doronz88/pymobiledevice3/blob/v11.49.0/docs/installation.md#platform-notes) · [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+
+```powershell
+uv sync --frozen
+uv run --frozen python -m apps.windows
+```
+
+选择设备并连接，填入 **WGS84** 经纬度后点击「修改定位」或「还原定位」，并在手机地图核对结果。需要个性化开发镜像时，应用会先询问是否允许向 Apple 请求签名。Windows 后端状态和下载缓存存放于 `%LOCALAPPDATA%\VirtualLocation`，模拟预览使用其下的 `preview` 子目录。Windows 版目前通过手动输入坐标操作，实机兼容性待验证。
 
 ## 坐标说明
 
@@ -126,11 +143,11 @@ python3 scripts/check-publication.py
 ## 项目结构与文档
 
 ```text
-Sources/VirtualLocation/  SwiftUI 界面、地图与状态模型
+apps/macos/               SwiftUI 界面、地图、Swift 测试与打包
+apps/windows/             Windows 界面和后台进程客户端
 backend/virtual_location/ Python 设备后台、会话与恢复管理
 scripts/                  环境、构建、检查与打包脚本
 tests/                    Python 离线与模拟测试
-tests-swift/              Swift 模型和原生地图点击检查
 assets/brand/             应用 logo 与图标
 docs/                     使用说明、状态清单和发布检查
 ```

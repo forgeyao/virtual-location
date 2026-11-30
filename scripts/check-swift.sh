@@ -3,5 +3,9 @@ set -eu
 PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$PROJECT_DIR"
 mkdir -p .build
-swiftc -parse-as-library Sources/VirtualLocation/Coordinate.swift Sources/VirtualLocation/MapCoordinates.swift Sources/VirtualLocation/FavoriteLocation.swift Sources/VirtualLocation/AppPreferences.swift Sources/VirtualLocation/PlaceSuggestions.swift Sources/VirtualLocation/AppModel.swift Sources/VirtualLocation/Backend.swift tests-swift/CoordinateChecks.swift -o .build/coordinate-checks
+SOURCES=apps/macos/Sources/VirtualLocation
+swiftc -parse-as-library "$SOURCES/Coordinate.swift" "$SOURCES/MapCoordinates.swift" \
+    "$SOURCES/FavoriteLocation.swift" "$SOURCES/AppPreferences.swift" "$SOURCES/PlaceSuggestions.swift" \
+    "$SOURCES/AppModel.swift" "$SOURCES/Backend.swift" apps/macos/tests-swift/CoordinateChecks.swift \
+    -o .build/coordinate-checks
 exec .build/coordinate-checks

@@ -115,6 +115,34 @@ def test_cancel_prepare_releases_resources(tmp_path):
     asyncio.run(scenario())
 
 
+def test_signing_approval_applies_to_one_prepare_request(tmp_path):
+    async def scenario():
+        f = Fake()
+        f.allow_apple_signing = False
+        observed = []
+
+        async def prepare(key, stage):
+            observed.append(f.allow_apple_signing)
+            if not f.allow_apple_signing:
+                raise Problem("APPLE_SIGNING_CONSENT_REQUIRED", "consent required")
+
+        f.prepare = prepare
+        session = Session(f, RecoveryStore(tmp_path))
+        responses = []
+        server = Server(session, f, responses.append)
+        device = device_key("device")
+        for number, request in enumerate(({}, {"allowAppleSigning": True}, {})):
+            await server.accept(json.dumps(dict(request, requestId=str(number),
+                                                command="prepare", deviceId=device)))
+            await server.active
+            assert f.allow_apple_signing is False
+            await session.disconnect()
+        assert observed == [False, True, False]
+        assert [result["ok"] for result in responses] == [False, True, False]
+
+    asyncio.run(scenario())
+
+
 def test_recovery_marker_does_not_affect_another_device(tmp_path):
     async def scenario():
         f=Fake(); store=RecoveryStore(tmp_path); s=Session(f,store)

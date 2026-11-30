@@ -12,7 +12,7 @@ import pytest
 def demo(tmp_path):
     process = subprocess.Popen([sys.executable, "-m", "virtual_location.cli", "--demo",
         "--state-dir", str(tmp_path), "serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, text=True)
+        stderr=subprocess.PIPE, encoding="utf-8")
     responses = queue.Queue()
     def read():
         for line in process.stdout:

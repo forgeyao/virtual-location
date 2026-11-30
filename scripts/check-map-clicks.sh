@@ -3,5 +3,9 @@ set -eu
 PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$PROJECT_DIR"
 mkdir -p .build
-swiftc -parse-as-library Sources/VirtualLocation/AppWindowStyle.swift Sources/VirtualLocation/Coordinate.swift Sources/VirtualLocation/MapCoordinates.swift Sources/VirtualLocation/FavoriteLocation.swift Sources/VirtualLocation/AppPreferences.swift Sources/VirtualLocation/PlaceSuggestions.swift Sources/VirtualLocation/AppModel.swift Sources/VirtualLocation/Backend.swift Sources/VirtualLocation/LocationPin.swift Sources/VirtualLocation/ContentView.swift Sources/VirtualLocation/AppDialogs.swift tests-swift/MapClickChecks.swift -o .build/map-click-checks
+SOURCES=apps/macos/Sources/VirtualLocation
+swiftc -parse-as-library "$SOURCES/AppWindowStyle.swift" "$SOURCES/Coordinate.swift" "$SOURCES/MapCoordinates.swift" \
+    "$SOURCES/FavoriteLocation.swift" "$SOURCES/AppPreferences.swift" "$SOURCES/PlaceSuggestions.swift" \
+    "$SOURCES/AppModel.swift" "$SOURCES/Backend.swift" "$SOURCES/LocationPin.swift" "$SOURCES/ContentView.swift" \
+    "$SOURCES/AppDialogs.swift" apps/macos/tests-swift/MapClickChecks.swift -o .build/map-click-checks
 exec .build/map-click-checks "$@"
