@@ -4,9 +4,9 @@
 
 中文 | [English](README.en.md)
 
-通过 USB 将电脑与 iPhone 连接，修改和还原手机定位。macOS 使用原生 SwiftUI / MapKit 地图界面。Windows 开发版支持手动输入经纬度。两个桌面端共用 Python 和 pymobiledevice3 设备后台。
+通过 USB 将电脑与 iPhone 连接，修改和还原手机定位。macOS 使用 SwiftUI / MapKit。Windows 采用相同的地图选点、坐标、收藏和操作布局。两个桌面端共用 Python 和 pymobiledevice3 设备后台。
 
-当前 macOS 版为 **0.2.3**，从源码构建的 `.app` 依赖项目目录和 Python 环境。Windows 版也从源码启动。
+当前 macOS 版为 **0.2.3**，从源码构建的 `.app` 依赖项目目录和 Python 环境。Windows 可从源码启动，也可使用目录版测试包。
 
 ## macOS 功能
 
@@ -80,7 +80,7 @@ open dist/虚拟定位.app
 
 ## Windows 开发版
 
-在 Windows 终端进入源码根目录，用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 启动模拟预览。预览只需要带 Tk 的 Python 3.14。
+双击 `dist\VirtualLocation.exe` 启动实机模式，或给同一个 EXE 加上 `--preview` 参数使用模拟设备。移动或复制时，请保留同目录的 `_internal`。要重建并覆盖现有版本，在源码根目录执行 `.\scripts\build-windows.ps1`。也可用带 Tk 的 Python 3.14 从源码启动预览。
 
 ```powershell
 uv run --no-project --python 3.14 python -m apps.windows --preview
@@ -93,7 +93,9 @@ uv sync --frozen
 uv run --frozen python -m apps.windows
 ```
 
-选择设备并连接，填入 **WGS84** 经纬度后点击「修改定位」或「还原定位」，并在手机地图核对结果。需要个性化开发镜像时，应用会先询问是否允许向 Apple 请求签名。Windows 后端状态和下载缓存存放于 `%LOCALAPPDATA%\VirtualLocation`，模拟预览使用其下的 `preview` 子目录。Windows 版目前通过手动输入坐标操作，实机兼容性待验证。
+接入 iPhone 后等待左下角显示「手机已连接」。在右侧搜索或点击地图选点，也可手工输入经纬度并在设置中选择坐标系。左侧的「修改定位」「还原定位」、随机偏移和收藏沿用 macOS 版的操作顺序。还原后请在手机地图核对结果。
+
+Windows 测试版地图使用 OpenStreetMap，在线搜索使用 Photon，支持少量交互测试。可通过 `VIRTUAL_LOCATION_TILE_URL` 和 `VIRTUAL_LOCATION_SEARCH_URL` 指定服务地址。需要个性化开发镜像时，应用会询问是否允许向 Apple 请求签名。Windows 状态和缓存存放于 `%LOCALAPPDATA%\VirtualLocation`，预览使用独立的 `preview` 子目录。
 
 ## 坐标说明
 
@@ -105,7 +107,7 @@ GCJ-02 与 WGS84 的选择取决于数值来源。不能仅凭地点在中国或
 
 | 场景 | 数据与去向 |
 | --- | --- |
-| 地图、地点搜索与坐标来源核对 | 由 Apple MapKit / Core Location 服务处理；搜索词、相关坐标和地图区域可能发送给对应服务 |
+| 地图、地点搜索与坐标来源核对 | macOS 由 Apple MapKit / Core Location 处理。Windows 向地图服务请求当前视野的图块，主动提交的搜索词发送给 Photon 或配置的搜索服务 |
 | 下载开发镜像 | 从配置在源码中的公开 GitHub 镜像下载资源，缓存在 `.state/ddi/` |
 | Apple 个性化签名 | 通过 HTTPS 向 `gs.apple.com` 发送所需硬件标识（如 ECID、芯片／主板信息）及 nonce，保持证书校验 |
 | 本地数据 | `.state/` 包含收藏坐标、偏好、会话恢复标记及可能涉及设备信息的诊断／签名缓存；不应公开上传 |

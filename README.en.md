@@ -4,9 +4,9 @@
 
 [中文](README.md) | English
 
-Change and restore an iPhone's simulated location over USB. The macOS app uses SwiftUI and MapKit. The Windows development app accepts GPS coordinates. Both share the Python device worker and pymobiledevice3.
+Change and restore an iPhone's simulated location over USB. The macOS app uses SwiftUI and MapKit. The Windows app follows the same map, coordinates, and favorites layout. Both share the Python device worker and pymobiledevice3.
 
-The macOS version is **0.2.3**. It builds from source and the generated `.app` requires the checkout and Python environment. The Windows client also runs from source.
+The macOS version is **0.2.3**. Its `.app` requires the checkout and Python environment. The Windows client runs from source or from a bundled test folder.
 
 ## macOS features
 
@@ -80,7 +80,7 @@ After an update, quit and reopen fully. Closing and reopening only the window ca
 
 ## Windows development app
 
-From the checkout root in a Windows terminal, start the simulated-device preview with [uv](https://docs.astral.sh/uv/getting-started/installation/). Preview only needs Python 3.14 with Tk.
+Double-click `dist\VirtualLocation.exe` for device mode or run it with `--preview` for a simulated device. Keep the EXE and its companion `_internal` folder together when moving or copying the build. Run `.\scripts\build-windows.ps1` from the checkout root to rebuild and replace the existing version. To preview from source, use Python 3.14 with Tk.
 
 ```powershell
 uv run --no-project --python 3.14 python -m apps.windows --preview
@@ -93,7 +93,9 @@ uv sync --frozen
 uv run --frozen python -m apps.windows
 ```
 
-Select and connect the device. Enter **WGS84** latitude and longitude, then send a change or restore request and verify the result in Maps on the iPhone. Windows asks for consent before requesting Apple signing when a personalized developer image is required. Worker state and cache are stored under `%LOCALAPPDATA%\VirtualLocation`, with a separate `preview` subdirectory for the simulator. Windows currently accepts manual coordinates. Real-device compatibility still needs verification.
+Connect an iPhone and wait for the status at the lower left. Search for a place, click the map, or enter coordinates and choose their system in Settings. Change Location, Restore Location, Random Offset, and Favorites follow the macOS workflow. Verify the restored location in Maps on the iPhone.
+
+The Windows test build uses OpenStreetMap tiles and Photon for occasional interactive searches. Set `VIRTUAL_LOCATION_TILE_URL` and `VIRTUAL_LOCATION_SEARCH_URL` to change the service endpoints. Windows asks for consent before requesting Apple signing for a personalized developer image. State and cache are under `%LOCALAPPDATA%\VirtualLocation`, with a separate `preview` directory for the simulated device.
 
 ## Coordinate handling
 
@@ -105,7 +107,7 @@ Random offsets are computed in ground meters after adapting the selection to WGS
 
 | Operation | Data and destination |
 | --- | --- |
-| Maps, place search, and coordinate-source checks | Handled by Apple MapKit / Core Location services; search terms, relevant coordinates, and map regions may be sent to those services |
+| Maps, place search, and coordinate-source checks | macOS uses Apple MapKit / Core Location. Windows fetches tiles for the visible map and sends submitted search terms to Photon or the configured search service |
 | Developer image download | Downloads from the public GitHub mirror configured in the source, caching in `.state/ddi/` |
 | Apple personalization signing | Sends required hardware identifiers, such as ECID and chip/board identifiers, plus a nonce to `gs.apple.com` over HTTPS with certificate verification |
 | Local storage | `.state/` contains favorite coordinates, preferences, recovery markers, and diagnostic/signing caches that may contain device information; do not publish it |

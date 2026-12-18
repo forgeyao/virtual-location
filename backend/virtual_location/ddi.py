@@ -4,7 +4,11 @@ from pathlib import Path
 
 from .device import DeviceAdapter
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("cache", type=Path)
     DeviceAdapter.download_ddi(parser.parse_args().cache)
+
+
+if __name__ == "__main__":
+    main()

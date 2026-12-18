@@ -95,8 +95,12 @@ class DeviceAdapter:
                 raise Problem("APPLE_SIGNING_CONSENT_REQUIRED", "首次准备需发送设备标识到 Apple，请明确允许后重试")
             stage("preparing_image")
             # A subprocess makes synchronous upstream downloads genuinely cancellable.
+            if getattr(sys, "frozen", False):
+                download_command = [sys.executable, "--download-ddi"]
+            else:
+                download_command = [sys.executable, "-m", "virtual_location.ddi"]
             process = await asyncio.create_subprocess_exec(
-                sys.executable, "-m", "virtual_location.ddi", str(self.image_cache),
+                *download_command, str(self.image_cache),
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             try:

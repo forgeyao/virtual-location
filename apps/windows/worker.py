@@ -11,19 +11,24 @@ from uuid import uuid4
 
 class Worker:
     def __init__(self, *, preview=False, state_dir=None):
-        args = [sys.executable, "-X", "utf8", "-m", "virtual_location.cli"]
+        if getattr(sys, "frozen", False):
+            args = [sys.executable, "--device-worker"]
+            env = None
+        else:
+            args = [sys.executable, "-X", "utf8", "-m", "virtual_location.cli"]
+            backend = Path(__file__).resolve().parents[2] / "backend"
+            env = dict(os.environ, PYTHONPATH=str(backend))
         if preview:
             args.append("--demo")
         if state_dir is not None:
             args.extend(("--state-dir", str(state_dir)))
         args.append("serve")
-        backend = Path(__file__).resolve().parents[2] / "backend"
         self.process = subprocess.Popen(
             args,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            env=dict(os.environ, PYTHONPATH=str(backend)),
+            env=env,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.messages = Queue()
