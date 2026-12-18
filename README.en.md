@@ -80,22 +80,61 @@ After an update, quit and reopen fully. Closing and reopening only the window ca
 
 ## Windows development app
 
-Double-click `dist\VirtualLocation.exe` for device mode or run it with `--preview` for a simulated device. Keep the EXE and its companion `_internal` folder together when moving or copying the build. Run `.\scripts\build-windows.ps1` from the checkout root to rebuild and replace the existing version. To preview from source, use Python 3.14 with Tk.
+USB connection and location service initialization have been verified on Windows 10 x64. The currently enabled iPhone version range is iOS 26.x.
+
+### Running the EXE
+
+Double-click `dist\VirtualLocation.exe` for device mode. Keep the EXE and its companion `_internal` runtime folder together when moving or copying the build.
+
+For real devices, install iTunes with the Apple Mobile Device Service. Connect the iPhone by USB, unlock it, trust the computer, and enable Developer Mode. Run the simulated-device preview from PowerShell at the checkout root:
+
+```powershell
+.\dist\VirtualLocation.exe --preview
+```
+
+### Running from source and building
+
+Install Python 3.14 with Tk, uv, and Microsoft C++ Build Tools with the Desktop development with C++ workload to build the locked `pylzss` dependency. [pymobiledevice3 Windows setup](https://github.com/doronz88/pymobiledevice3/blob/v11.49.0/docs/installation.md#platform-notes) · [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+
+Preview from source:
 
 ```powershell
 uv run --no-project --python 3.14 python -m apps.windows --preview
 ```
 
-For real devices, install iTunes with the Apple Mobile Device Service. Install Microsoft C++ Build Tools with the Desktop development with C++ workload to build the locked `pylzss` dependency. Connect an iPhone running iOS 26.x by USB, unlock it, trust the computer, and enable Developer Mode. [pymobiledevice3 Windows setup](https://github.com/doronz88/pymobiledevice3/blob/v11.49.0/docs/installation.md#platform-notes) · [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+Device mode from source:
 
 ```powershell
 uv sync --frozen
 uv run --frozen python -m apps.windows
 ```
 
+Close the running app before building, then run these commands from the checkout root:
+
+```powershell
+uv sync --frozen
+.\scripts\build-windows.ps1
+```
+
+The build script collects device communication dependencies, including `pyimg4` metadata and the Wintun DLL, and runs a runtime check before replacing `dist\VirtualLocation.exe`. The check runs without accessing an iPhone.
+
 Connect an iPhone and wait for the status at the lower left. Search for a place, click the map, or enter coordinates and choose their system in Settings. Change Location, Restore Location, Random Offset, and Favorites follow the macOS workflow. Verify the restored location in Maps on the iPhone.
 
 The Windows test build uses OpenStreetMap tiles and Photon for occasional interactive searches. Set `VIRTUAL_LOCATION_TILE_URL` and `VIRTUAL_LOCATION_SEARCH_URL` to change the service endpoints. Windows asks for consent before requesting Apple signing for a personalized developer image. State and cache are under `%LOCALAPPDATA%\VirtualLocation`, with a separate `preview` directory for the simulated device.
+
+### Connection troubleshooting
+
+- If Windows cannot detect the iPhone, check the USB data cable, Apple Mobile Device Service, and the phone's unlock and trust status.
+- If device operations fail, open Settings → Connection Diagnostics to see the failed connection stage and error code.
+- If `PackageNotFoundError`, `PyInstallerImportError`, or a device communication component loading error appears, make sure the EXE and `_internal` come from the same build. Rebuild the app or check the current EXE's runtime from the checkout root:
+
+```powershell
+$check = Start-Process -FilePath .\dist\VirtualLocation.exe `
+    -ArgumentList @('--device-worker', 'check-runtime') -WindowStyle Hidden -Wait -PassThru
+$check.ExitCode
+```
+
+An exit code of `0` means the device communication dependencies loaded successfully.
 
 ## Coordinate handling
 

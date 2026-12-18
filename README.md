@@ -80,22 +80,61 @@ open dist/虚拟定位.app
 
 ## Windows 开发版
 
-双击 `dist\VirtualLocation.exe` 启动实机模式，或给同一个 EXE 加上 `--preview` 参数使用模拟设备。移动或复制时，请保留同目录的 `_internal`。要重建并覆盖现有版本，在源码根目录执行 `.\scripts\build-windows.ps1`。也可用带 Tk 的 Python 3.14 从源码启动预览。
+已在 Windows 10 x64 上验证 USB 连接和定位服务初始化，当前启用 iOS 26.x。
+
+### 使用 EXE
+
+双击 `dist\VirtualLocation.exe` 启动实机模式。移动或复制时，请保留同目录的 `_internal` 运行库。
+
+实机模式需要安装提供 Apple Mobile Device Service 的 iTunes。用 USB 接入 iPhone 后解锁、信任电脑并开启开发者模式。预览模式使用模拟设备，可在仓库根目录的 PowerShell 中运行：
+
+```powershell
+.\dist\VirtualLocation.exe --preview
+```
+
+### 源码运行与构建
+
+安装带 Tk 的 Python 3.14、uv，以及 Microsoft C++ Build Tools，并选择「使用 C++ 的桌面开发」以编译锁定依赖 `pylzss`。 [pymobiledevice3 Windows 安装说明](https://github.com/doronz88/pymobiledevice3/blob/v11.49.0/docs/installation.md#platform-notes) · [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+
+源码预览：
 
 ```powershell
 uv run --no-project --python 3.14 python -m apps.windows --preview
 ```
 
-使用普通模式时，先安装提供 Apple Mobile Device Service 的 iTunes，并安装 Microsoft C++ Build Tools，选择「使用 C++ 的桌面开发」以编译锁定依赖 `pylzss`。用 USB 接入 iOS 26.x 的 iPhone，解锁、信任电脑并开启开发者模式。 [pymobiledevice3 Windows 安装说明](https://github.com/doronz88/pymobiledevice3/blob/v11.49.0/docs/installation.md#platform-notes) · [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+源码实机模式：
 
 ```powershell
 uv sync --frozen
 uv run --frozen python -m apps.windows
 ```
 
+构建 EXE 前请退出正在运行的程序，在仓库根目录执行：
+
+```powershell
+uv sync --frozen
+.\scripts\build-windows.ps1
+```
+
+构建脚本会收集包括 `pyimg4` 元数据和 Wintun DLL 在内的设备通信依赖，并在覆盖 `dist\VirtualLocation.exe` 前运行组件自检。自检不访问手机。
+
 接入 iPhone 后等待左下角显示「手机已连接」。在右侧搜索或点击地图选点，也可手工输入经纬度并在设置中选择坐标系。左侧的「修改定位」「还原定位」、随机偏移和收藏沿用 macOS 版的操作顺序。还原后请在手机地图核对结果。
 
 Windows 测试版地图使用 OpenStreetMap，在线搜索使用 Photon，支持少量交互测试。可通过 `VIRTUAL_LOCATION_TILE_URL` 和 `VIRTUAL_LOCATION_SEARCH_URL` 指定服务地址。需要个性化开发镜像时，应用会询问是否允许向 Apple 请求签名。Windows 状态和缓存存放于 `%LOCALAPPDATA%\VirtualLocation`，预览使用独立的 `preview` 子目录。
+
+### 连接故障排查
+
+- 电脑检测不到 iPhone 时，检查 USB 数据线、Apple Mobile Device Service 的运行状态、手机解锁和信任状态。
+- 提示设备操作失败时，打开「设置 → 连接诊断」，查看连接失败的阶段及错误代码。
+- 出现 `PackageNotFoundError`、`PyInstallerImportError` 或设备通信组件加载失败提示时，确认 EXE 与 `_internal` 来自同一次构建。可重新构建，也可在仓库根目录用以下命令检查当前 EXE 的运行库：
+
+```powershell
+$check = Start-Process -FilePath .\dist\VirtualLocation.exe `
+    -ArgumentList @('--device-worker', 'check-runtime') -WindowStyle Hidden -Wait -PassThru
+$check.ExitCode
+```
+
+退出码为 `0` 表示设备通信依赖通过加载检查。
 
 ## 坐标说明
 

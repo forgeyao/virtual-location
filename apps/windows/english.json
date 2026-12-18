@@ -94,6 +94,8 @@
   "连接已中断，手机定位状态待确认": "Connection lost. Check the location on your phone.",
   "操作超时，请解锁手机并检查连接后重试": "Operation timed out. Unlock your phone and check the connection.",
   "设备操作失败，请检查连接、信任与开发者模式": "Device operation failed. Check connection, trust, and Developer Mode.",
+  "设备通信组件加载失败，请检查程序运行库。": "Could not load a device communication component. Check the bundled runtime files.",
+  "错误代码": "Error code",
   "会话已失效，请重新连接": "Session expired. Reconnect your iPhone.",
   "不支持的命令": "Unsupported command.",
   "已取消": "Cancelled",

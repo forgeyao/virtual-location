@@ -8,7 +8,7 @@ import signal
 import sys
 import time
 from .core import Problem, RecoveryStore, Session
-from .device import DeviceAdapter
+from .device import DeviceAdapter, check_device_runtime
 from .host import default_state_dir, lock_worker, read_threaded_pipe
 
 
@@ -26,6 +26,8 @@ def error_result(exc):
         return {"errorCode": exc.code, "message": str(exc)}
     if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
         return {"errorCode": "TIMEOUT", "message": "操作超时，请解锁手机并检查连接后重试"}
+    if isinstance(exc, ImportError) or type(exc).__name__ == "PyInstallerImportError":
+        return {"errorCode": type(exc).__name__, "message": "设备通信组件加载失败，请检查程序运行库。"}
     return {"errorCode": type(exc).__name__, "message": "设备操作失败，请检查连接、信任与开发者模式"}
 
 
@@ -164,6 +166,10 @@ async def run(args):
         logger.remove()
     except ImportError:
         pass
+    if args.command == "check-runtime":
+        check_device_runtime()
+        emit({"ok": True})
+        return
     if args.demo:
         from .demo import DemoAdapter
         adapter = DemoAdapter()
@@ -203,6 +209,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("serve")
     sub.add_parser("doctor")
+    sub.add_parser("check-runtime", help="检查设备通信依赖，不访问手机")
     for name in ("prepare", "clear", "test-location"):
         p = sub.add_parser(name)
         p.add_argument("--device")
@@ -217,7 +224,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     lock_file = None
     try:
-        if args.command != "doctor":
+        if args.command not in {"doctor", "check-runtime"}:
             args.state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             lock_file = (args.state_dir / "worker.lock").open("a+b")
             try:

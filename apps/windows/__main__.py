@@ -76,6 +76,7 @@ class Window:
         self.location_sent = False
         self.stage = "disconnected"
         self.error = ""
+        self.error_code = ""
         self.message = "等待 iPhone 接入，请解锁手机并确认信任此电脑。"
         self.log = []
         self.status = tk.StringVar(root)
@@ -611,7 +612,10 @@ class Window:
                 self.show_error("无法保存诊断文件。")
 
     def show_status_details(self):
-        messagebox.showinfo(self.status.get().removesuffix("  ⓘ"), self.tr(self.error or self.message), parent=self.root)
+        details = self.tr(self.error or self.message)
+        if self.error and self.error_code:
+            details += f"\n\n{self.tr('错误代码')} {self.error_code}"
+        messagebox.showinfo(self.status.get().removesuffix("  ⓘ"), details, parent=self.root)
 
     def refresh_status(self):
         label = self.error or STAGES.get(self.stage, "正在处理")
@@ -626,9 +630,12 @@ class Window:
         if style != self.status_button.cget("style"):
             self.status_button.configure(style=style)
 
-    def show_error(self, message):
+    def show_error(self, message, *, code=""):
         self.error = message
+        self.error_code = code
         self.append_log(message)
+        if code:
+            self.append_log(f"[{code}]")
         self.refresh_status()
 
     def append_log(self, message):
@@ -758,7 +765,7 @@ class Window:
         if event == "connectionLost":
             self.session = None
             self.stage = "recovery_required" if self.location_sent else "disconnected"
-            self.show_error("连接已断开，请在手机确认位置状态。")
+            self.show_error("连接已断开，请在手机确认位置状态。", code=message.get("errorCode", ""))
         elif event == "stage" and (stage := message.get("stage")) in STAGES:
             self.stage = stage
             if self.pending and self.pending[1] == "prepare" and stage not in ("disconnected", "recovery_required"):
@@ -832,7 +839,7 @@ class Window:
             self.suppressed_device = self.active_device
         if command == "cancel":
             self.session = None
-        self.show_error(response["message"])
+        self.show_error(response["message"], code=response["errorCode"])
 
     def stop_worker(self, error=None):
         self.pending = None

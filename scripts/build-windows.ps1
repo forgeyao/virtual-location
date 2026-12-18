@@ -18,7 +18,8 @@ try {
         --icon $icon --add-data ('{0}:assets/brand' -f $icon) --add-data ('{0}:apps/windows' -f $english) `
         --add-data ('{0}:.' -f $license) --add-data ('{0}:.' -f $notices) `
         --collect-data pymobiledevice3 --collect-binaries pymobiledevice3 `
-        --copy-metadata pymobiledevice3 apps/windows/launcher.py
+        --collect-data pytun_pmd3 --collect-binaries pytun_pmd3 `
+        --copy-metadata pymobiledevice3 --copy-metadata pyimg4 apps/windows/launcher.py
     if ($LASTEXITCODE -ne 0) {
         throw "Windows build failed (exit code $LASTEXITCODE)."
     }
@@ -27,6 +28,11 @@ try {
     $stagedRuntime = Get-Item -LiteralPath (Join-Path $package '_internal')
     if (-not $stagedRuntime.PSIsContainer) {
         throw 'The staged Windows runtime folder is missing.'
+    }
+    $runtimeCheck = Start-Process -FilePath $stagedExe -ArgumentList @('--device-worker', 'check-runtime') `
+        -WindowStyle Hidden -Wait -PassThru
+    if ($runtimeCheck.ExitCode -ne 0) {
+        throw "Packaged device runtime check failed (exit code $($runtimeCheck.ExitCode))."
     }
     New-Item -ItemType Directory -Path $dist -Force | Out-Null
     $dist = (Resolve-Path -LiteralPath $dist).Path

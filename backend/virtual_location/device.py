@@ -2,11 +2,23 @@
 import asyncio
 from contextlib import AsyncExitStack
 import hashlib
+from importlib import import_module
 import json
 from pathlib import Path
 import subprocess
 import sys
 from .core import Problem, device_key
+
+
+def check_device_runtime():
+    """Load the device-service dependencies without connecting to a phone."""
+    for module in (
+        "pymobiledevice3.services.mobile_image_mounter",
+        "pymobiledevice3.remote.userspace_tunnel",
+        "pymobiledevice3.services.dvt.instruments.dvt_provider",
+        "pymobiledevice3.services.dvt.instruments.location_simulation",
+    ):
+        import_module(module)
 
 
 class DeviceAdapter:
